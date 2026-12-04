@@ -1,0 +1,439 @@
+
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/pressstart2p/v16/e3t4euO8T-267oIAQAu6jDQyK0nS.ttf) format('truetype');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+html {
+  background-image: linear-gradient(#000000, #143109, #000000);
+  color: #e2f4e2;
+  margin: 0;
+  padding: 20px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  width: auto;
+  font-size: 16px;
+  line-height: 2rem;
+}
+
+*, *:before, *:after {
+  box-sizing: inherit;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Press Start 2P", system-ui;
+  line-height: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.container {
+  max-width: 960px;
+  width: 100%;
+  border: 0.5rem solid #824670;
+  background-color: #242124;
+  margin: 2rem auto;
+  padding: 2rem;
+}
+
+h1, h2, h3, h4, p {
+  line-height: 1.8;
+  font-family: "Press Start 2P", system-ui;
+}
+
+h1 {
+  font-size: 28px;
+  text-shadow: 0.18rem 0.18rem 0rem #1b4d3e;
+  color: #ace1af;
+  margin: 0 0 1rem;
+  text-align: center;
+}
+
+p.subtitle {
+  color: #e2f4e2;
+  font-size: 14px;
+  text-align: center;
+  margin: 0 0 2rem;
+}
+
+.stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background-color: #111111;
+  border: 0.4rem solid #824670;
+}
+
+.stage-bar label {
+  font-size: 14px;
+  color: #ee6c4d;
+  text-shadow: 0.1rem 0.1rem 0rem #a52d0f;
+}
+
+.stage-bar select {
+  font-family: "Press Start 2P", system-ui;
+  font-size: 12px;
+  line-height: 1.6;
+  background-color: #242124;
+  color: #ace1af;
+  border: 0.3rem solid #824670;
+  padding: 0.65rem 0.85rem;
+  cursor: pointer;
+}
+
+.stage-bar select:hover,
+.stage-bar select:focus {
+  background-color: #111111;
+  border-color: #bad4bb;
+  outline: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+button {
+  font-family: "Press Start 2P", system-ui;
+  font-size: 12px;
+  background-color: #824670;
+  color: #e2f4e2;
+  border: 0.4rem solid #5c304f;
+  padding: 0.85rem 1.25rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background-color: #9b5686;
+}
+
+button.primary {
+  background-color: #ffbc42;
+  color: #242124;
+  border: 0.4rem solid #cf8600;
+}
+
+button.primary:hover:not(:disabled) {
+  background-color: #ffcb6b;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.canvas-wrap {
+  background-color: #111111;
+  border: 0.4rem solid #bad4bb;
+  padding: 1rem;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+svg {
+  width: 100%;
+  max-width: 620px;
+  height: 310px;
+}
+
+.edge {
+  stroke: #824670;
+  stroke-width: 4;
+}
+
+.node-circle {
+  fill: #242124;
+  stroke: #bad4bb;
+  stroke-width: 4;
+  transition: fill 0.15s, stroke 0.15s;
+}
+
+.node-circle.active {
+  stroke: #ee6c4d;
+  fill: #a52d0f;
+}
+
+.node-circle.visited {
+  stroke: #7c9ed9;
+  fill: #1c2c47;
+}
+
+.node-circle.done {
+  stroke: #ffbc42;
+  fill: #1b4d3e;
+}
+
+.node-label {
+  fill: #e2f4e2;
+  font-family: "Press Start 2P", system-ui;
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.badge {
+  font-family: "Press Start 2P", system-ui;
+  font-size: 10px;
+  fill: #ace1af;
+  text-anchor: middle;
+}
+
+.status-box {
+  background-color: #ace1af;
+  color: #242124;
+  border: 0.4rem solid #1b4d3e;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  font-size: 12px;
+  line-height: 1.8;
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+}
+
+.status-box::before {
+  content: "> ";
+  color: #a52d0f;
+  margin-right: 0.65rem;
+}
+
+.orders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.order-card {
+  background-color: #111111;
+  border: 0.4rem solid #824670;
+  padding: 1.25rem;
+}
+
+.order-card h3 {
+  font-size: 14px;
+  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 2px solid #e2f4e2;
+}
+
+.pre-dot {
+  background-color: #ace1af;
+}
+
+.post-dot {
+  background-color: #ffbc42;
+}
+
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-height: 38px;
+}
+
+.pill {
+  font-family: "Press Start 2P", system-ui;
+  font-size: 12px;
+  padding: 0.45rem 0.75rem;
+}
+
+.pill.pre {
+  background-color: #1b4d3e;
+  color: #ace1af;
+  border: 0.25rem solid #ace1af;
+}
+
+.pill.post {
+  background-color: #242124;
+  color: #ffbc42;
+  border: 0.25rem solid #ffbc42;
+}
+
+/* Interval Timeline Chart */
+.timeline-card {
+  margin-top: 1.5rem;
+  background-color: #111111;
+  border: 0.4rem solid #824670;
+  padding: 1.25rem;
+}
+
+.timeline-card h3 {
+  font-size: 14px;
+  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.time-dot {
+  background-color: #7c9ed9;
+}
+
+.timeline-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-x: auto;
+}
+
+.tl-empty {
+  font-size: 11px;
+  color: #bad4bb;
+  padding: 0.5rem 0;
+}
+
+.tl-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tl-label {
+  font-size: 11px;
+  color: #ace1af;
+  text-align: right;
+}
+
+.tl-header .tl-label {
+  color: #ee6c4d;
+  font-size: 10px;
+}
+
+.tl-track {
+  display: grid;
+  align-items: center;
+  min-height: 30px;
+  background-color: #242124;
+  border: 2px solid #3a353a;
+  padding: 2px;
+}
+
+.tl-header .tl-track {
+  background-color: transparent;
+  border: none;
+  min-height: 20px;
+}
+
+.tl-tick {
+  font-size: 9px;
+  color: #bad4bb;
+  text-align: center;
+}
+
+.tl-bar {
+  font-size: 9px;
+  line-height: 1;
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  border: 0.2rem solid;
+}
+
+.tl-bar.open {
+  background-color: #1c2c47;
+  border-color: #7c9ed9;
+  color: #e2f4e2;
+}
+
+.tl-bar.active {
+  background-color: #a52d0f;
+  border-color: #ee6c4d;
+  color: #e2f4e2;
+}
+
+.tl-bar.done {
+  background-color: #1b4d3e;
+  border-color: #ffbc42;
+  color: #ffbc42;
+}
+
+/* Key Insight Takeaway Panel */
+.insight-card {
+  margin-top: 1.5rem;
+  background-color: #111111;
+  border: 0.4rem solid #bad4bb;
+  padding: 1.25rem;
+}
+
+.insight-card h3 {
+  font-size: 14px;
+  color: #ace1af;
+  text-shadow: 0.15rem 0.15rem 0rem #1b4d3e;
+  margin: 0 0 0.85rem;
+}
+
+.insight-card p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #e2f4e2;
+  margin: 0 0 0.75rem;
+}
+
+.insight-card p:last-child {
+  margin-bottom: 0;
+}
+
+.insight-card strong {
+  color: #ffbc42;
+}
+
+.insight-card code {
+  font-family: "Press Start 2P", system-ui;
+  color: #ee6c4d;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .container {
+    margin: 1rem 0;
+    padding: 1rem;
+  }
+
+  h1 {
+    font-size: 20px;
+  }
+
+  p.subtitle {
+    font-size: 12px;
+  }
+
+  .orders {
+    grid-template-columns: 1fr;
+  }
+
+  button {
+    padding: 0.7rem 0.9rem;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFS Pre-Order & Post-Order Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>DFS Pre-Order & Post-Order Walkthrough</h1>
+    <p class="subtitle">Select a tree layout and step through DFS to compare Pre-Order vs. Post-Order.</p>
+
+    <div class="stage-bar">
+      <label for="stageSelect">SELECT TREE:</label>
+      <select id="stageSelect">
+        <option value="classic">Tree 1: Classic Binary Tree</option>
+        <option value="full">Tree 2: Full 3-Level Binary Tree</option>
+        <option value="zigzag">Tree 3: Zig-Zag Branching Tree</option>
+        <option value="wide">Tree 4: Wide Multi-Branch Tree</option>
+      </select>
+    </div>
+
+    <div class="controls">
+      <button id="prevBtn">← Prev</button>
+      <button id="nextBtn" class="primary">Next →</button>
+      <button id="autoBtn">Auto Play</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <svg id="treeSvg" viewBox="0 0 600 310"></svg>
+    </div>
+
+    <div class="status-box" id="statusBox">Click "Next →" or "Auto Play" to start.</div>
+
+    <div class="orders">
+      <div class="order-card">
+        <h3><span class="dot pre-dot"></span> Pre-Order (Enter Node)</h3>
+        <div class="pill-list" id="preList"></div>
+      </div>
+      <div class="order-card">
+        <h3><span class="dot post-dot"></span> Post-Order (Exit Node)</h3>
+        <div class="pill-list" id="postList"></div>
+      </div>
+    </div>
+
+    <div class="timeline-card">
+      <h3><span class="dot time-dot"></span> Pre/Post Interval Chart (Active Span)</h3>
+      <div class="timeline-chart" id="timelineChart"></div>
+    </div>
+
+    <div class="insight-card">
+      <h3>KEY INSIGHT: ENTER VS. EXIT</h3>
+      <p>
+        DFS visits every node twice in spirit: once when <strong>entering</strong> the recursive call (<strong>Pre-Order</strong>) and once when <strong>exiting</strong> after all descendants finish (<strong>Post-Order</strong>).
+      </p>
+      <p>
+        Watch the <strong>Interval Chart</strong> above: a parent node's bar stays open while its children run, so every child's <code>[pre, post]</code> bar nests completely inside its parent's bar.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const stages = {
+      classic: {
+        start: 'A',
+        intro: 'Tree 1: Classic Binary Tree. DFS dives down the left subtree (A→B→D) before backtracking.',
+        nodes: {
+          A: { label: 'A', neighbors: ['B', 'C'], x: 300, y: 45 },
+          B: { label: 'B', neighbors: ['D', 'E'], x: 170, y: 145 },
+          C: { label: 'C', neighbors: ['F'], x: 430, y: 145 },
+          D: { label: 'D', neighbors: [], x: 100, y: 245 },
+          E: { label: 'E', neighbors: [], x: 240, y: 245 },
+          F: { label: 'F', neighbors: [], x: 500, y: 245 }
+        }
+      },
+      full: {
+        start: 'A',
+        intro: 'Tree 2: Full Binary Tree (A–G). Every internal node has two children, showing symmetric interval nesting.',
+        nodes: {
+          A: { label: 'A', neighbors: ['B', 'C'], x: 300, y: 45 },
+          B: { label: 'B', neighbors: ['D', 'E'], x: 165, y: 145 },
+          C: { label: 'C', neighbors: ['F', 'G'], x: 435, y: 145 },
+          D: { label: 'D', neighbors: [], x: 95, y: 245 },
+          E: { label: 'E', neighbors: [], x: 235, y: 245 },
+          F: { label: 'F', neighbors: [], x: 365, y: 245 },
+          G: { label: 'G', neighbors: [], x: 505, y: 245 }
+        }
+      },
+      zigzag: {
+        start: 'A',
+        intro: 'Tree 3: Zig-Zag Tree. Branches alternate left and right with side leaves along the spine.',
+        nodes: {
+          A: { label: 'A', neighbors: ['B', 'C'], x: 260, y: 40 },
+          B: { label: 'B', neighbors: ['D'], x: 160, y: 115 },
+          C: { label: 'C', neighbors: [], x: 380, y: 115 },
+          D: { label: 'D', neighbors: ['E', 'F'], x: 260, y: 190 },
+          E: { label: 'E', neighbors: [], x: 170, y: 265 },
+          F: { label: 'F', neighbors: [], x: 350, y: 265 }
+        }
+      },
+      wide: {
+        start: 'A',
+        intro: 'Tree 4: Wide Multi-Branch Tree. Root A splits three ways (B, C, D) to show left-to-right sibling order.',
+        nodes: {
+          A: { label: 'A', neighbors: ['B', 'C', 'D'], x: 300, y: 45 },
+          B: { label: 'B', neighbors: ['E', 'F'], x: 120, y: 150 },
+          C: { label: 'C', neighbors: [], x: 300, y: 150 },
+          D: { label: 'D', neighbors: ['G'], x: 480, y: 150 },
+          E: { label: 'E', neighbors: [], x: 65, y: 250 },
+          F: { label: 'F', neighbors: [], x: 175, y: 250 },
+          G: { label: 'G', neighbors: [], x: 480, y: 250 }
+        }
+      }
+    };
+
+    let currentStageKey = 'classic';
+    let steps = [];
+    let currentStep = 0;
+    let playInterval = null;
+
+    const svg = document.getElementById('treeSvg');
+    const stageSelect = document.getElementById('stageSelect');
+    const statusBox = document.getElementById('statusBox');
+    const preList = document.getElementById('preList');
+    const postList = document.getElementById('postList');
+    const timelineChart = document.getElementById('timelineChart');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const autoBtn = document.getElementById('autoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function buildSteps(stageKey) {
+      const stage = stages[stageKey];
+      const nodes = stage.nodes;
+      steps = [];
+      let timer = 0;
+      const pre = [];
+      const post = [];
+      const times = {};
+      const state = {};
+
+      const snapshot = (activeNode, msg) => {
+        steps.push({
+          activeNode,
+          msg,
+          pre: [...pre],
+          post: [...post],
+          times: JSON.parse(JSON.stringify(times)),
+          state: { ...state }
+        });
+      };
+
+      snapshot(null, stage.intro);
+
+      function dfs(id) {
+        const node = nodes[id];
+        timer++;
+        times[id] = { pre: timer, post: null };
+        pre.push(node.label);
+        state[id] = 'active';
+        snapshot(id, `Enter ${node.label} (pre = ${timer}): Record ${node.label} in Pre-Order before visiting children.`);
+
+        for (const nextId of node.neighbors) {
+          const nextNode = nodes[nextId];
+          dfs(nextId);
+          state[id] = 'active';
+          snapshot(id, `Backtrack to ${node.label} after finishing subtree ${nextNode.label}.`);
+        }
+
+        timer++;
+        times[id].post = timer;
+        post.push(node.label);
+        state[id] = 'done';
+        snapshot(id, `Exit ${node.label} (post = ${timer}): All children done — record ${node.label} in Post-Order.`);
+      }
+
+      dfs(stage.start);
+      snapshot(null, 'Traversal complete! Compare the Pre-Order, Post-Order, and [pre, post] intervals.');
+    }
+
+    function renderTimeline(stage, s) {
+      const maxTime = Object.keys(stage.nodes).length * 2;
+      const currentTime = Object.values(s.times).reduce(
+        (max, t) => Math.max(max, t.pre || 0, t.post || 0),
+        0
+      );
+
+      let html = `<div class="tl-row tl-header"><div class="tl-label">TIME</div><div class="tl-track" style="grid-template-columns: repeat(${maxTime}, 1fr);">`;
+      for (let t = 1; t <= maxTime; t++) {
+        html += `<span class="tl-tick">${t}</span>`;
+      }
+      html += `</div></div>`;
+
+      const orderedIds = Object.keys(s.times);
+      if (orderedIds.length === 0) {
+        html += `<div class="tl-empty">Step forward to plot [pre, post] intervals...</div>`;
+        timelineChart.innerHTML = html;
+        return;
+      }
+
+      orderedIds.forEach(id => {
+        const node = stage.nodes[id];
+        const t = s.times[id];
+        const startCol = t.pre;
+        const isClosed = t.post !== null;
+        const endCol = isClosed ? t.post : Math.max(t.pre, currentTime);
+
+        let barClass = 'tl-bar';
+        if (s.activeNode === id) barClass += ' active';
+        else if (isClosed) barClass += ' done';
+        else barClass += ' open';
+
+        const colSpan = `${startCol} / ${endCol + 1}`;
+        const labelTxt = `[${t.pre},${isClosed ? t.post : '?'}]`;
+        html += `<div class="tl-row"><div class="tl-label">${node.label}</div><div class="tl-track" style="grid-template-columns: repeat(${maxTime}, 1fr);"><div class="${barClass}" style="grid-column: ${colSpan};">${labelTxt}</div></div></div>`;
+      });
+
+      timelineChart.innerHTML = html;
+    }
+
+    function render() {
+      const stage = stages[currentStageKey];
+      const nodes = stage.nodes;
+      const s = steps[currentStep];
+      const svgNS = svg.namespaceURI;
+      svg.innerHTML = '';
+
+      Object.entries(nodes).forEach(([id, node]) => {
+        node.neighbors.forEach(targetId => {
+          const target = nodes[targetId];
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', node.x);
+          line.setAttribute('y1', node.y);
+          line.setAttribute('x2', target.x);
+          line.setAttribute('y2', target.y);
+          line.setAttribute('class', 'edge');
+          svg.appendChild(line);
+        });
+      });
+
+      Object.entries(nodes).forEach(([id, node]) => {
+        const g = document.createElementNS(svgNS, 'g');
+        const circle = document.createElementNS(svgNS, 'circle');
+        circle.setAttribute('cx', node.x);
+        circle.setAttribute('cy', node.y);
+        circle.setAttribute('r', 22);
+
+        let cls = 'node-circle';
+        if (s.activeNode === id) cls += ' active';
+        else if (s.state[id] === 'done') cls += ' done';
+        else if (s.state[id] === 'active') cls += ' visited';
+        circle.setAttribute('class', cls);
+
+        const text = document.createElementNS(svgNS, 'text');
+        text.setAttribute('x', node.x);
+        text.setAttribute('y', node.y);
+        text.setAttribute('class', 'node-label');
+        text.textContent = node.label;
+
+        g.appendChild(circle);
+        g.appendChild(text);
+
+        if (s.times[id]) {
+          const t = s.times[id];
+          const badge = document.createElementNS(svgNS, 'text');
+          badge.setAttribute('x', node.x);
+          badge.setAttribute('y', node.y + 34);
+          badge.setAttribute('class', 'badge');
+          badge.textContent = `[${t.pre}, ${t.post ?? '?'}]`;
+          g.appendChild(badge);
+        }
+
+        svg.appendChild(g);
+      });
+
+      statusBox.textContent = s.msg;
+      preList.innerHTML = s.pre.map(v => `<span class="pill pre">${v}</span>`).join('');
+      postList.innerHTML = s.post.map(v => `<span class="pill post">${v}</span>`).join('');
+      renderTimeline(stage, s);
+
+      prevBtn.disabled = currentStep === 0;
+      nextBtn.disabled = currentStep === steps.length - 1;
+    }
+
+    function stopAuto() {
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
+        autoBtn.textContent = 'Auto Play';
+      }
+    }
+
+    function loadStage(key) {
+      stopAuto();
+      currentStageKey = key;
+      currentStep = 0;
+      buildSteps(key);
+      render();
+    }
+
+    stageSelect.addEventListener('change', (e) => loadStage(e.target.value));
+
+    prevBtn.addEventListener('click', () => {
+      stopAuto();
+      if (currentStep > 0) {
+        currentStep--;
+        render();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      stopAuto();
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        render();
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      stopAuto();
+      currentStep = 0;
+      render();
+    });
+
+    autoBtn.addEventListener('click', () => {
+      if (playInterval) {
+        stopAuto();
+        return;
+      }
+      if (currentStep === steps.length - 1) currentStep = 0;
+      autoBtn.textContent = 'Pause';
+      playInterval = setInterval(() => {
+        if (currentStep < steps.length - 1) {
+          currentStep++;
+          render();
+        } else {
+          stopAuto();
+        }
+      }, 1100);
+    });
+
+    loadStage('classic');
+  </script>
+</body>
+</html>
